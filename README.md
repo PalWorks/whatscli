@@ -18,7 +18,7 @@
   Read and send WhatsApp messages from a terminal, with no browser. Connects as a linked device through <a href="https://github.com/tulir/whatsmeow">whatsmeow</a> and draws its interface with <a href="https://github.com/rivo/tview">tview</a>.
 </p>
 
-_Last updated: 2026-10-31T18:03:42+00:00 (Ctrl+g help key, edited messages)_
+_Last updated: 2026-12-20T00:05:03+00:00 (clipboard images)_
 
 ---
 
@@ -80,7 +80,7 @@ WhatsCLI links to your WhatsApp account the same way WhatsApp Web does (QR scan,
 | Notifications | Desktop notification or terminal bell, configurable |
 | QR login | ANSI QR code with full quiet zone, countdown and refresh |
 | Customisation | INI file for colours, key bindings, sidebar width, download and preview paths, image viewer command |
-| Clipboard | Copy and paste user IDs for group commands; a missing clipboard backend shows an error instead of crashing |
+| Clipboard | Paste screenshots on Linux or copy and paste user IDs for group commands; a missing clipboard backend shows an error instead of crashing |
 
 ---
 
@@ -173,7 +173,7 @@ make run          # go run .
 ### Optional helpers
 
 - `jp2a` or another command for inline images (`show_command`).
-- `xclip`, `xsel` or `wl-clipboard` for copy and paste on Linux.
+- On Linux, install `wl-clipboard` for Wayland or `xclip` for X11 to paste screenshots. Open a chat, copy a PNG or JPEG image, and press `Ctrl+v` in WhatsCLI. Press `Enter` to send the image or `Esc` to discard it. Your typed text stays in the input. The shortcut follows the `pasteuser` key binding and requires the terminal to pass that key to WhatsCLI. `xsel` also supports text on X11.
 - `xdg-utils` (`xdg-open`) for `open` and `url` on Linux.
 
 ### Debug mode
@@ -225,7 +225,7 @@ INI file, created with defaults on first run: `~/.config/whatscli/whatscli.confi
 | `command_quit` | `Ctrl+q` | Quit |
 | `command_help` | `Ctrl+g` | Help window (`Ctrl+g`, `F1` and `/help` always work too) |
 | `copyuser` | `Ctrl+c` | Copy user ID |
-| `pasteuser` | `Ctrl+v` | Paste user ID |
+| `pasteuser` | `Ctrl+v` | Paste text or attach a clipboard image on Linux |
 | `message_download` | `d` | Download |
 | `message_open` | `o` | Download and open |
 | `message_show` | `s` | Show image |
@@ -400,7 +400,7 @@ Configurable under `[keymap]`.
 | `Ctrl+q` | Quit |
 | `Ctrl+g` or `F1` | Help window: every key and command (`Esc`, `Enter`, `q` or `Ctrl+g` closes) |
 | `Ctrl+p` | Toggle mouse |
-| `Ctrl+c` / `Ctrl+v` | Copy and paste user ID |
+| `Ctrl+c` / `Ctrl+v` | Copy user ID or paste text or image |
 
 **Table K2: Keys with a message highlighted**
 

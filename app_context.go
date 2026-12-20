@@ -29,6 +29,11 @@ type AppContext struct {
 	AllChats        []*messages.Conversation
 	RenderingList   bool // true while RenderChatTable is restoring selection
 
+	pasteInProgress bool
+	pasteCancelled  bool
+	pastedImage     []byte
+	imageReceiver   string
+
 	// Backend
 	SessionManager *messages.SessionManager
 	KeyBindings    *cbind.Configuration

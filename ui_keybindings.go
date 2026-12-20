@@ -96,12 +96,41 @@ func handleCopyUser(ev *tcell.EventKey) *tcell.EventKey {
 }
 
 func handlePasteUser(ev *tcell.EventKey) *tcell.EventKey {
-	text, err := safeReadClipboard()
-	if err != nil {
-		PrintError(err)
+	if ctx.pasteInProgress || ctx.pastedImage != nil {
 		return nil
 	}
-	ctx.TextInput.SetText(ctx.TextInput.GetText() + " " + text)
+	receiver := ctx.CurrentReceiver.Id
+	ctx.pasteInProgress = true
+	ctx.pasteCancelled = false
+	go func() {
+		data, text, err := readPaste()
+		ctx.App.QueueUpdateDraw(func() {
+			ctx.pasteInProgress = false
+			if ctx.pasteCancelled {
+				return
+			}
+			if err != nil {
+				PrintError(err)
+				return
+			}
+			if receiver != ctx.CurrentReceiver.Id {
+				PrintText("Paste cancelled because the chat changed.")
+				return
+			}
+			if data == nil {
+				ctx.TextInput.SetText(ctx.TextInput.GetText() + " " + text)
+				return
+			}
+			if receiver == "" || receiver == messages.STATUSSUFFIX {
+				PrintText("Select a chat before pasting an image.")
+				return
+			}
+			ctx.imageReceiver = receiver
+			ctx.pastedImage = data
+			ctx.TextInput.SetLabel("Image attached (Enter to send, Esc to discard)  ")
+			ctx.App.SetFocus(ctx.TextInput)
+		})
+	}()
 	return nil
 }
 

@@ -53,85 +53,112 @@ func cmdMedia(sm *SessionManager, client *whatsmeow.Client, cmdName string, para
 			// CQ-4: Auto-detect MIME type from file content and extension
 			detectedMIME := detectMIME(filePath, data)
 
-			// Map command to correct media type for upload
-			mediaTypes := map[string]whatsmeow.MediaType{
-				"sendimage": whatsmeow.MediaImage,
-				"sendvideo": whatsmeow.MediaVideo,
-				"sendaudio": whatsmeow.MediaAudio,
-				"upload":    whatsmeow.MediaDocument,
-			}
-			mediaType := mediaTypes[cmdName]
-
-			var msg *waProto.Message
-			uploaded, err := client.Upload(context.Background(), data, mediaType)
-			if err != nil {
-				sm.uiHandler.PrintError(fmt.Errorf("failed to upload: %v", err))
-				return
-			}
-
-			switch cmdName {
-			case "sendimage":
-				msg = &waProto.Message{
-					ImageMessage: &waProto.ImageMessage{
-						URL:           proto.String(uploaded.URL),
-						DirectPath:    proto.String(uploaded.DirectPath),
-						MediaKey:      uploaded.MediaKey,
-						Mimetype:      proto.String(detectedMIME),
-						FileEncSHA256: uploaded.FileEncSHA256,
-						FileSHA256:    uploaded.FileSHA256,
-						FileLength:    proto.Uint64(uint64(len(data))),
-					},
-				}
-			case "sendvideo":
-				msg = &waProto.Message{
-					VideoMessage: &waProto.VideoMessage{
-						URL:           proto.String(uploaded.URL),
-						DirectPath:    proto.String(uploaded.DirectPath),
-						MediaKey:      uploaded.MediaKey,
-						Mimetype:      proto.String(detectedMIME),
-						FileEncSHA256: uploaded.FileEncSHA256,
-						FileSHA256:    uploaded.FileSHA256,
-						FileLength:    proto.Uint64(uint64(len(data))),
-					},
-				}
-			case "sendaudio":
-				msg = &waProto.Message{
-					AudioMessage: &waProto.AudioMessage{
-						URL:           proto.String(uploaded.URL),
-						DirectPath:    proto.String(uploaded.DirectPath),
-						MediaKey:      uploaded.MediaKey,
-						Mimetype:      proto.String(detectedMIME),
-						FileEncSHA256: uploaded.FileEncSHA256,
-						FileSHA256:    uploaded.FileSHA256,
-						FileLength:    proto.Uint64(uint64(len(data))),
-						PTT:           proto.Bool(true),
-					},
-				}
-			default:
-				msg = &waProto.Message{
-					DocumentMessage: &waProto.DocumentMessage{
-						URL:           proto.String(uploaded.URL),
-						DirectPath:    proto.String(uploaded.DirectPath),
-						MediaKey:      uploaded.MediaKey,
-						Mimetype:      proto.String(detectedMIME),
-						FileEncSHA256: uploaded.FileEncSHA256,
-						FileSHA256:    uploaded.FileSHA256,
-						FileLength:    proto.Uint64(uint64(len(data))),
-						FileName:      proto.String(filepath.Base(filePath)),
-					},
-				}
-			}
-
-			resp, err := client.SendMessage(context.Background(), jid, msg)
-			if err != nil {
-				sm.uiHandler.PrintError(fmt.Errorf("failed to send media: %v", err))
-			} else {
-				sm.uiHandler.PrintText("Media sent: " + resp.ID)
-				sm.storeSentMedia(client, receiver, resp.ID, resp.Timestamp, msg)
-			}
+			sm.uploadMedia(sm.rootContext(), client, receiver, jid, cmdName, filePath, detectedMIME, data)
 		}
 	} else {
 		sm.printCommandUsage(cmdName, "<filepath>")
+	}
+}
+
+// SendClipboardImage sends an already confirmed image to the chat selected at paste time.
+func (sm *SessionManager) SendClipboardImage(receiver string, data []byte) {
+	jid, err := types.ParseJID(receiver)
+	if err != nil || jid.User == "" || jid.Server == "" {
+		sm.uiHandler.PrintError(fmt.Errorf("select a chat before sending an image"))
+		return
+	}
+	mimeType := http.DetectContentType(data)
+	if mimeType != "image/png" && mimeType != "image/jpeg" {
+		sm.uiHandler.PrintError(fmt.Errorf("unsupported clipboard image"))
+		return
+	}
+	sendCtx := sm.rootContext()
+	go func() {
+		client := sm.getClient()
+		if client == nil {
+			sm.uiHandler.PrintError(fmt.Errorf("connect before sending an image"))
+			return
+		}
+		sm.uploadMedia(sendCtx, client, receiver, jid, "sendimage", "", mimeType, data)
+	}()
+}
+
+func (sm *SessionManager) uploadMedia(sendCtx context.Context, client *whatsmeow.Client, receiver string, jid types.JID, cmdName, filePath, detectedMIME string, data []byte) {
+	// Map command to correct media type for upload
+	mediaTypes := map[string]whatsmeow.MediaType{
+		"sendimage": whatsmeow.MediaImage,
+		"sendvideo": whatsmeow.MediaVideo,
+		"sendaudio": whatsmeow.MediaAudio,
+		"upload":    whatsmeow.MediaDocument,
+	}
+	mediaType := mediaTypes[cmdName]
+
+	var msg *waProto.Message
+	uploaded, err := client.Upload(sendCtx, data, mediaType)
+	if err != nil {
+		sm.uiHandler.PrintError(fmt.Errorf("failed to upload: %v", err))
+		return
+	}
+
+	switch cmdName {
+	case "sendimage":
+		msg = &waProto.Message{
+			ImageMessage: &waProto.ImageMessage{
+				URL:           proto.String(uploaded.URL),
+				DirectPath:    proto.String(uploaded.DirectPath),
+				MediaKey:      uploaded.MediaKey,
+				Mimetype:      proto.String(detectedMIME),
+				FileEncSHA256: uploaded.FileEncSHA256,
+				FileSHA256:    uploaded.FileSHA256,
+				FileLength:    proto.Uint64(uint64(len(data))),
+			},
+		}
+	case "sendvideo":
+		msg = &waProto.Message{
+			VideoMessage: &waProto.VideoMessage{
+				URL:           proto.String(uploaded.URL),
+				DirectPath:    proto.String(uploaded.DirectPath),
+				MediaKey:      uploaded.MediaKey,
+				Mimetype:      proto.String(detectedMIME),
+				FileEncSHA256: uploaded.FileEncSHA256,
+				FileSHA256:    uploaded.FileSHA256,
+				FileLength:    proto.Uint64(uint64(len(data))),
+			},
+		}
+	case "sendaudio":
+		msg = &waProto.Message{
+			AudioMessage: &waProto.AudioMessage{
+				URL:           proto.String(uploaded.URL),
+				DirectPath:    proto.String(uploaded.DirectPath),
+				MediaKey:      uploaded.MediaKey,
+				Mimetype:      proto.String(detectedMIME),
+				FileEncSHA256: uploaded.FileEncSHA256,
+				FileSHA256:    uploaded.FileSHA256,
+				FileLength:    proto.Uint64(uint64(len(data))),
+				PTT:           proto.Bool(true),
+			},
+		}
+	default:
+		msg = &waProto.Message{
+			DocumentMessage: &waProto.DocumentMessage{
+				URL:           proto.String(uploaded.URL),
+				DirectPath:    proto.String(uploaded.DirectPath),
+				MediaKey:      uploaded.MediaKey,
+				Mimetype:      proto.String(detectedMIME),
+				FileEncSHA256: uploaded.FileEncSHA256,
+				FileSHA256:    uploaded.FileSHA256,
+				FileLength:    proto.Uint64(uint64(len(data))),
+				FileName:      proto.String(filepath.Base(filePath)),
+			},
+		}
+	}
+
+	resp, err := client.SendMessage(sendCtx, jid, msg)
+	if err != nil {
+		sm.uiHandler.PrintError(fmt.Errorf("failed to send media: %v", err))
+	} else {
+		sm.uiHandler.PrintText("Media sent: " + resp.ID)
+		sm.storeSentMedia(client, receiver, resp.ID, resp.Timestamp, msg)
 	}
 }
 

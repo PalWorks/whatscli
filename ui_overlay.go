@@ -67,7 +67,7 @@ func helpText(km *config.Keymap, prefix string) string {
 		{km.MessageUrl, "Open the first link"},
 		{km.MessageRevoke, "Delete your own message for everyone"},
 		{km.MessageInfo, "Chat info"},
-		{km.Copyuser + " / " + km.Pasteuser, "Copy or paste the sender's ID"},
+		{km.Copyuser + " / " + km.Pasteuser, "Copy ID / paste text or image"},
 	} {
 		b.WriteString(keyLine(l[0], l[1]) + "\n")
 	}
@@ -167,6 +167,28 @@ func globalKeys(ev *tcell.EventKey) *tcell.EventKey {
 	if ev.Key() == tcell.KeyF1 || ev.Key() == tcell.KeyCtrlG {
 		showOverlay("help")
 		return nil
+	}
+	if ctx.pasteInProgress {
+		switch ev.Key() {
+		case tcell.KeyEscape:
+			ctx.pasteCancelled = true
+			return nil
+		case tcell.KeyEnter:
+			return nil
+		}
+	}
+	if ctx.pastedImage != nil && ctx.TextInput.HasFocus() {
+		switch ev.Key() {
+		case tcell.KeyEnter:
+			if ctx.CurrentReceiver.Id == ctx.imageReceiver {
+				ctx.SessionManager.SendClipboardImage(ctx.imageReceiver, ctx.pastedImage)
+			}
+			clearPastedImage()
+			return nil
+		case tcell.KeyEscape:
+			clearPastedImage()
+			return nil
+		}
 	}
 	return ctx.KeyBindings.Capture(ev)
 }
