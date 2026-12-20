@@ -70,3 +70,16 @@ func TestCmdMedia_NilClient(t *testing.T) {
 	// Should not panic with nil client — it silently returns because client == nil
 	cmdMedia(sm, nil, "sendimage", []string{"/tmp/nonexistent.jpg"})
 }
+
+func TestAttachmentType(t *testing.T) {
+	for _, tc := range []struct{ path, content, command, mime string }{
+		{"photo", "\xff\xd8\xff", "sendimage", "image/jpeg"},
+		{"photo.bin", "\x89PNG\r\n\x1a\n", "sendimage", "image/png"},
+		{"March invoice.pdf", "%PDF-1.5", "upload", "application/pdf"},
+	} {
+		cmd, mime := attachmentType(tc.path, []byte(tc.content))
+		if cmd != tc.command || mime != tc.mime {
+			t.Errorf("%s: got %s %s", tc.path, cmd, mime)
+		}
+	}
+}

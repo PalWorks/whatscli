@@ -37,6 +37,7 @@ type Keymap struct {
 	FocusInput      string
 	FocusChats      string
 	FindChat        string
+	AttachFile      string
 	Copyuser        string
 	Pasteuser       string
 	CommandBacklog  string
@@ -90,6 +91,7 @@ var Config = IniFile{
 		FocusInput:      "Ctrl+Space",
 		FocusChats:      "Ctrl+e",
 		FindChat:        "Ctrl+f",
+		AttachFile:      "Ctrl+o",
 		CommandBacklog:  "Ctrl+b",
 		CommandRead:     "Ctrl+n",
 		Copyuser:        "Ctrl+c",

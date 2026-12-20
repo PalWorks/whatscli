@@ -349,6 +349,9 @@ func LoadShortcuts() {
 	if err := ctx.KeyBindings.Set(config.Config.Keymap.FocusChats, handleFocusContacts); err != nil {
 		PrintErrorMsg("focus_contacts:", err)
 	}
+	if err := ctx.KeyBindings.Set(config.Config.Keymap.AttachFile, func(*tcell.EventKey) *tcell.EventKey { openAttachmentPicker(); return nil }); err != nil {
+		PrintErrorMsg("attach_file:", err)
+	}
 	if err := ctx.KeyBindings.Set(config.Config.Keymap.FindChat, handleFindChat); err != nil {
 		PrintErrorMsg("find_chat:", err)
 	}

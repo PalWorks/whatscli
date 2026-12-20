@@ -18,7 +18,7 @@
   Read and send WhatsApp messages from a terminal, with no browser. Connects as a linked device through <a href="https://github.com/tulir/whatsmeow">whatsmeow</a> and draws its interface with <a href="https://github.com/rivo/tview">tview</a>.
 </p>
 
-_Last updated: 2026-12-20T00:05:03+00:00 (clipboard images)_
+_Last updated: 2026-12-20T00:23:04+00:00 (attachment picker)_
 
 ---
 
@@ -225,6 +225,7 @@ INI file, created with defaults on first run: `~/.config/whatscli/whatscli.confi
 | `command_quit` | `Ctrl+q` | Quit |
 | `command_help` | `Ctrl+g` | Help window (`Ctrl+g`, `F1` and `/help` always work too) |
 | `copyuser` | `Ctrl+c` | Copy user ID |
+| `attach_file` | `Ctrl+o` | Choose a file for the open chat |
 | `pasteuser` | `Ctrl+v` | Paste text or attach a clipboard image on Linux |
 | `message_download` | `d` | Download |
 | `message_open` | `o` | Download and open |
@@ -289,6 +290,8 @@ While no chat is open, the message pane shows a short welcome with the five thin
 - In the chat lists, the right column shows the unread count, if any, and the time of the last message; long names are shortened to keep it visible.
 
 ### Working with attachments
+
+Click **Attach** beside the message field or press `Ctrl+o` in an open chat. The picker starts in the configured download folder when available. Type part of a name to filter the current folder. Use the arrow keys and `Enter`, or click an entry, to open a folder or select a file. Choose `../` to go up a folder. Check the filename and recipient, then press `Enter` or click **Send**. Use `Esc` or **Cancel** to return to your draft. PNG and JPEG files are sent as photos and other files as documents. You can send one file up to 100 MiB at a time.
 
 ```text
 Ctrl+w, highlight a PDF, press d   ->  [ -> /home/you/Downloads/report.pdf ]

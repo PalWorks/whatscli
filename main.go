@@ -128,7 +128,10 @@ func main() {
 	gridLayout.AddItem(SetupLeftPane(), 1, 0, 2, 1, 0, 0, false)
 
 	gridLayout.AddItem(ctx.TextView, 1, 1, 1, 3, 0, 0, false)
-	gridLayout.AddItem(ctx.TextInput, 2, 1, 1, 3, 0, 0, false)
+	attachLabel := "Attach (" + config.Config.Keymap.AttachFile + ")"
+	attach := tview.NewButton(attachLabel).SetSelectedFunc(openAttachmentPicker)
+	composer := tview.NewFlex().AddItem(ctx.TextInput, 0, 1, true).AddItem(attach, tview.TaggedStringWidth(attachLabel)+2, 0, false)
+	gridLayout.AddItem(composer, 2, 1, 1, 3, 0, 0, false)
 
 	pages = tview.NewPages().AddPage("main", gridLayout, true, true)
 	ctx.App.SetRoot(pages, true)

@@ -45,6 +45,7 @@ func helpText(km *config.Keymap, prefix string) string {
 	section("Getting around")
 	for _, l := range [][2]string{
 		{km.FindChat, "Find a chat by name"},
+		{km.AttachFile, "Attach a file to the open chat"},
 		{km.FocusInput, "Type a message or a command"},
 		{km.FocusChats, "Go to the chat list (Up/Down, Enter opens)"},
 		{km.SwitchPanels, "Next panel"},
@@ -143,6 +144,9 @@ func closeOverlay() {
 		return
 	}
 	pages.RemovePage(overlayName)
+	if overlayName == "attach" {
+		pages.ShowPage("main")
+	}
 	overlayName, overlayView = "", nil
 	if overlayFocus != nil {
 		ctx.App.SetFocus(overlayFocus)
@@ -153,6 +157,13 @@ func closeOverlay() {
 
 // globalKeys handles F1 and the overlay's own keys before the key map.
 func globalKeys(ev *tcell.EventKey) *tcell.EventKey {
+	if overlayName == "attach" {
+		if ev.Key() == tcell.KeyEsc {
+			closeOverlay()
+			return nil
+		}
+		return ev
+	}
 	if overlayName != "" {
 		switch {
 		case ev.Key() == tcell.KeyEscape, ev.Key() == tcell.KeyEnter, ev.Key() == tcell.KeyF1, ev.Key() == tcell.KeyCtrlG,

@@ -5,6 +5,7 @@ package messages
 import (
 	"context"
 	"fmt"
+	"io"
 	"mime"
 	"net/http"
 	"os"
@@ -19,45 +20,82 @@ import (
 )
 
 func cmdMedia(sm *SessionManager, client *whatsmeow.Client, cmdName string, params []string) {
-	if checkParam(params, 1) {
-		filePath := strings.Join(params, " ")
-		sm.mu.RLock()
-		receiver := sm.currentReceiver
-		sm.mu.RUnlock()
+	if !checkParam(params, 1) {
+		sm.printCommandUsage(cmdName, "<filepath>")
+		return
+	}
+	if client == nil {
+		return
+	}
+	sm.mu.RLock()
+	receiver := sm.currentReceiver
+	sm.mu.RUnlock()
+	sm.sendFile(receiver, strings.Join(params, " "), cmdName)
+}
 
-		jid, err := types.ParseJID(receiver)
-		if err != nil {
-			sm.uiHandler.PrintError(fmt.Errorf("invalid JID: %v", err))
+// SendAttachment uploads one confirmed local file to the chat shown in the picker.
+func (sm *SessionManager) SendAttachment(receiver, path string) {
+	sm.sendFile(receiver, path, "")
+}
+
+func (sm *SessionManager) sendFile(receiver, path, command string) {
+	jid, err := types.ParseJID(receiver)
+	if err != nil || jid.User == "" || jid.Server == "" {
+		sm.uiHandler.PrintError(fmt.Errorf("select a chat before sending a file"))
+		return
+	}
+	sendCtx := sm.rootContext()
+	go func() {
+		client := sm.getClient()
+		if client == nil {
+			sm.uiHandler.PrintError(fmt.Errorf("connect before sending a file"))
 			return
 		}
-
-		if client != nil {
-			// S-3: Check file size before reading to prevent OOM
-			const maxMediaSize = 100 * 1024 * 1024 // 100 MB
-			fi, err := os.Stat(filePath)
-			if err != nil {
-				sm.uiHandler.PrintError(fmt.Errorf("failed to stat file: %v", err))
-				return
-			}
-			if fi.Size() > maxMediaSize {
-				sm.uiHandler.PrintError(fmt.Errorf("file too large: %d MB (max 100 MB)", fi.Size()/(1024*1024)))
-				return
-			}
-
-			data, err := os.ReadFile(filePath)
-			if err != nil {
-				sm.uiHandler.PrintError(fmt.Errorf("failed to read file: %v", err))
-				return
-			}
-
-			// CQ-4: Auto-detect MIME type from file content and extension
-			detectedMIME := detectMIME(filePath, data)
-
-			sm.uploadMedia(sm.rootContext(), client, receiver, jid, cmdName, filePath, detectedMIME, data)
+		data, err := readAttachment(path)
+		if err != nil {
+			sm.uiHandler.PrintError(fmt.Errorf("read attachment: %w", err))
+			return
 		}
-	} else {
-		sm.printCommandUsage(cmdName, "<filepath>")
+		var mimeType string
+		if command == "" {
+			command, mimeType = attachmentType(path, data)
+		} else {
+			mimeType = detectMIME(path, data)
+		}
+		sm.uploadMedia(sendCtx, client, receiver, jid, command, path, mimeType, data)
+	}()
+}
+
+func attachmentType(path string, data []byte) (string, string) {
+	switch kind := http.DetectContentType(data); kind {
+	case "image/png", "image/jpeg":
+		return "sendimage", kind
 	}
+	return "upload", detectMIME(path, data)
+}
+
+func readAttachment(path string) ([]byte, error) {
+	const maxSize = 100 << 20
+	info, err := os.Stat(path)
+	if err != nil {
+		return nil, err
+	}
+	if !info.Mode().IsRegular() {
+		return nil, fmt.Errorf("select a regular file")
+	}
+	if info.Size() > maxSize {
+		return nil, fmt.Errorf("file exceeds 100 MiB")
+	}
+	file, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer file.Close()
+	data, err := io.ReadAll(io.LimitReader(file, maxSize+1))
+	if len(data) > maxSize {
+		return nil, fmt.Errorf("file exceeds 100 MiB")
+	}
+	return data, err
 }
 
 // SendClipboardImage sends an already confirmed image to the chat selected at paste time.

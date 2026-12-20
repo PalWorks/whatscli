@@ -2,7 +2,7 @@
 
 > Canonical instructions for every AI agent working in this repository (Claude Code, Gemini, Cursor, Copilot, Codex). `CLAUDE.md`, `GEMINI.md` and `.cursorrules` point here. Change rules here only.
 >
-> _Last updated: 2026-12-20T00:05:03+00:00 (clipboard images)_
+> _Last updated: 2026-12-20T00:23:04+00:00 (attachment picker)_
 
 ## 1. Project
 
@@ -139,7 +139,7 @@ To add a command:
 
 Message commands (`download`, `open`, `show`, `url`, `revoke`) take a message ID as the only parameter; the UI sends the highlighted message ID. The `info` key sends `info` without an ID and prints chat or group info.
 
-The configured paste key stages Linux clipboard images in memory for the selected chat. Enter confirms the upload and Esc discards the image. See `clipboard_image.go`.
+The configured paste key stages Linux clipboard images in memory for the selected chat. Enter confirms the upload and Esc discards the image. See `clipboard_image.go`. The Attach button and the `attach_file` shortcut open `ui_attach.go`. Confirmed file uploads use the displayed chat ID and run outside the command loop.
 
 ## 8. Storage
 
